@@ -11,6 +11,8 @@ func MenuTop() string {
 	return strings.Join([]string{
 		"*Ucukertz WA bot*",
 		"*!ai* Gemini",
+		"*!dai* DeepSeek",
+		"*!dau* DeepSeek Uncensored",
 		"*!img* Z-Image Turbo [ZeroGPU]",
 		"",
 		"_Advanced menu_",
@@ -87,7 +89,11 @@ func MenuImge() string {
 func MenuWhat(query string) string {
 	switch query {
 	case "ai":
-		return "Gemini, ask anything. Can process pictures and documents."
+		return "Gemini, txtimg2text. Have internet search."
+	case "dai":
+		return "DeepSeek Flash, txtimg2text. Shares chat history with !dau."
+	case "dau":
+		return "DeepSeek Flash Uncensored, txtimg2text. Shares chat history with !dai."
 	case "m.wai":
 		return "[A1111] Waifu v5 txt2img. Anime-style. Booru average style for chars. 2x slower than Fuwa."
 	case "m.mei":

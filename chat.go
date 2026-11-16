@@ -8,6 +8,7 @@ import (
 
 	"github.com/zendev-sh/goai"
 	"github.com/zendev-sh/goai/provider"
+	"github.com/zendev-sh/goai/provider/deepseek"
 	"github.com/zendev-sh/goai/provider/google"
 	"go.mau.fi/whatsmeow/types/events"
 )
@@ -15,7 +16,9 @@ import (
 const (
 	CHAT_HISTORY_MAX_LEN = 50
 	CHAT_MAX_ATTEMPT     = 10
-	GEMINI_MODEL         = "gemini-2.5-flash"
+	GEMINI_MODEL         = "gemini-4-hydrogen"
+	DS_MODEL             = "deepseek-v4.1-flash-fast"
+	DS_MODEL_UNCENSORED  = "deepseek-v4.1-flash-abliterated"
 )
 
 // ChatNew creates a new empty message history
@@ -30,6 +33,7 @@ func ChatReset(msg *events.Message) []provider.Message {
 }
 
 var GaiHistory []provider.Message = nil
+var DsHistory []provider.Message = nil
 
 func ChatGaiObjOnce[T any](msg *events.Message, query string, hint string) (T, error) {
 	var zero T
@@ -61,7 +65,7 @@ func ChatGaiTextOnce(msg *events.Message, query string, hint string) (string, er
 	var err error
 	attempt := 0
 	model := google.Chat(GEMINI_MODEL, google.WithAPIKey(ENV_TOKEN_GEMINI))
-	searchTool := google.Tools.GoogleSearch()
+	searchTool := ChatToolSearch()
 
 	for attempt < CHAT_MAX_ATTEMPT {
 		attempt++
@@ -69,11 +73,7 @@ func ChatGaiTextOnce(msg *events.Message, query string, hint string) (string, er
 		result, gerr := goai.GenerateText(context.Background(), model,
 			goai.WithSystem(hint),
 			goai.WithPrompt(query),
-			goai.WithTools(goai.Tool{
-				Name:                   searchTool.Name,
-				ProviderDefinedType:    searchTool.ProviderDefinedType,
-				ProviderDefinedOptions: searchTool.ProviderDefinedOptions,
-			}),
+			goai.WithTools(searchTool),
 			goai.WithMaxSteps(5),
 		)
 		err = gerr
@@ -142,17 +142,13 @@ func ChatGaiConvo(msg *events.Message) {
 	var result *goai.TextResult
 	attempt := 0
 	model := google.Chat(GEMINI_MODEL, google.WithAPIKey(ENV_TOKEN_GEMINI))
-	searchTool := google.Tools.GoogleSearch()
+	searchTool := ChatToolSearch()
 
 	for attempt < CHAT_MAX_ATTEMPT {
 		attempt++
 		result, err = goai.GenerateText(context.Background(), model,
 			goai.WithMessages(GaiHistory...),
-			goai.WithTools(goai.Tool{
-				Name:                   searchTool.Name,
-				ProviderDefinedType:    searchTool.ProviderDefinedType,
-				ProviderDefinedOptions: searchTool.ProviderDefinedOptions,
-			}),
+			goai.WithTools(searchTool),
 			goai.WithMaxSteps(5),
 		)
 
@@ -187,10 +183,97 @@ func ChatGaiConvo(msg *events.Message) {
 	}
 }
 
+func ChatDsConvo(msg *events.Message, modelName string) {
+	if DsHistory == nil || len(DsHistory) >= CHAT_HISTORY_MAX_LEN || WaMsgPrompt(msg) == "/reset" {
+		if DsHistory != nil && len(DsHistory) >= CHAT_HISTORY_MAX_LEN {
+			WaReact(msg, "😵‍💫")
+		}
+		if WaMsgPrompt(msg) == "/reset" {
+			DsHistory = ChatReset(msg)
+			return
+		}
+		DsHistory = ChatNew()
+	}
+
+	qryMedia, _ := WaMsgMediaOrQuoted(msg)
+
+	prompt := WaMsgPrompt(msg)
+	userMsg := provider.Message{
+		Role:    provider.RoleUser,
+		Content: []provider.Part{{Type: provider.PartText, Text: prompt}},
+	}
+
+	if qryMedia != nil {
+		mime := http.DetectContentType(qryMedia)
+		userMsg.Content = append([]provider.Part{
+			{
+				Type:      provider.PartImage,
+				URL:       "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(qryMedia),
+				MediaType: mime,
+			},
+		}, userMsg.Content...)
+	}
+
+	DsHistory = append(DsHistory, userMsg)
+
+	var err error
+	var result *goai.TextResult
+	attempt := 0
+	model := deepseek.Chat(modelName,
+		deepseek.WithBaseURL(ENV_BASEURL_REFUSELESS),
+		deepseek.WithAPIKey(ENV_TOKEN_REFUSELESS),
+	)
+	searchTool := ChatToolSearch()
+
+	for attempt < CHAT_MAX_ATTEMPT {
+		attempt++
+		result, err = goai.GenerateText(context.Background(), model,
+			goai.WithMessages(DsHistory...),
+			goai.WithTools(searchTool),
+			goai.WithMaxSteps(5),
+		)
+
+		if err == nil {
+			break
+		}
+
+		log.Trace().Int("attempt", attempt).Err(err).Msg("ChatDsConvo RETRY")
+		if attempt == 1 {
+			WaReact(msg, "⏳")
+		}
+
+		if attempt < CHAT_MAX_ATTEMPT {
+			AdminBackoff(attempt)
+		}
+	}
+
+	if err != nil {
+		if strings.Contains(err.Error(), "demand") {
+			WaReact(msg, "🤕")
+		} else {
+			WaSaadStr(msg, "DS SEND: "+err.Error())
+		}
+		return
+	}
+
+	DsHistory = append(DsHistory, result.ResponseMessages...)
+
+	res := result.Text
+	if len(res) > 0 {
+		WaReplyText(msg, res)
+	}
+}
+
 func ChatCmdChk(msg *events.Message, cmd string) bool {
 	switch cmd {
 	case AdminDevDiff("!xai", "!ai"):
 		go ChatGaiConvo(msg)
+		return true
+	case AdminDevDiff("!xdai", "!dai"):
+		go ChatDsConvo(msg, DS_MODEL)
+		return true
+	case AdminDevDiff("!xdau", "!dau"):
+		go ChatDsConvo(msg, DS_MODEL_UNCENSORED)
 		return true
 	}
 
