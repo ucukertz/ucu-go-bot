@@ -3,4 +3,5 @@ wa-login.db
 scratch
 *.exe
 docs/
+.ai-doc
 

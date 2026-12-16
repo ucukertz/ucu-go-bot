@@ -428,6 +428,8 @@ func WaCmdHandle(msg *events.Message) {
 		return
 	} else if ok := ModCmdChk(msg, cmd); ok {
 		return
+	} else if ok := BeastCmdChk(msg, cmd); ok {
+		return
 	} else if ok := MenuCmdChk(msg, cmd); ok {
 		return
 	} else if ok := GacurCmdChk(msg, cmd); ok {

@@ -1,4 +1,4 @@
-module main
+module meow
 
 go 1.27.1
 
