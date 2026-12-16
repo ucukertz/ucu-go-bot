@@ -83,7 +83,6 @@ func MenuImge() string {
 		"*!m.bea* Character, style from uploaded pic (attach or !pic1..3, lead first)",
 		"*!m.bea.k* / *.n* / *.t* Character, weak / normal / strong guidance to Haiwan style",
 		"*!m.bea.st* Style only",
-		"*!m.bea.m* Mix (plate 1 person, rest style)",
 		"Append .1-.9 to k/n/t for activation step",
 		"",
 		"_Utilities_",
@@ -149,8 +148,7 @@ If the selected resolution is not an SDXL resolution, the bot warns that image q
   - !m.bea.n[.X] — Character mode, normal guidance toward Haiwan's own style (not the reference picture's style).
   - !m.bea.t[.X] — Character mode, strong guidance toward Haiwan's own style (not the reference picture's style).
   - !m.bea.st — Style mode: borrow only the look/style of 1-3 references.
-  - !m.bea.m — Mix mode: the first plate gives the person and the rest set the style.
-  - Character k/n/t variants accept one optional activation digit X from 0-9 mapping to step 0.0-0.9 (e.g. !m.bea.n.1 = 0.1; !m.bea.t.9 = 0.9). No finer steps; invalid on base/st/m and multi-digit values are rejected.
+  - Character k/n/t variants accept one optional activation digit X from 0-9 mapping to step 0.0-0.9 (e.g. !m.bea.n.1 = 0.1; !m.bea.t.9 = 0.9). No finer steps; invalid on base and st and multi-digit values are rejected.
   - Segment order is strict and lowercase.
   - Resolution warning: if the selected resolution area exceeds 1024x1024 (e.g. 1.2K/1.5K codes), the bot first replies "Reso too big, result may mangle, try 1k if so." and still renders. 1024x1024 and SDXL sizes do not warn. Reference images are sent without downscaling.
   - Reply caption shows elapsed render time, the seed used, and output dimensions.`

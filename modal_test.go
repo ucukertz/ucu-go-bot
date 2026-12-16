@@ -23,7 +23,6 @@ func TestBeastParseValid(t *testing.T) {
 		{"!m.bea.t", BEAST_ENDPOINT_UNIFIED, BeastChar, BEAST_FINISH_STRONG, 0},
 		{"!m.bea.t.9", BEAST_ENDPOINT_UNIFIED, BeastChar, BEAST_FINISH_STRONG, 0.9},
 		{"!m.bea.st", BEAST_ENDPOINT_STYLE, BeastStyle, BEAST_FINISH_REF, 0},
-		{"!m.bea.m", BEAST_ENDPOINT_MIX, BeastMix, BEAST_FINISH_REF, 0},
 	}
 	for _, tc := range cases {
 		got, err := BeastParse(tc.cmd)
@@ -39,7 +38,7 @@ func TestBeastParseValid(t *testing.T) {
 func TestBeastParseInvalid(t *testing.T) {
 	bad := []string{
 		"!m.bea.", "!m.bea..", "!m.bean.1", "!m.bea.1",
-		"!m.bea.st.1", "!m.bea.m.1",
+		"!m.bea.st.1", "!m.bea.m", "!m.bea.m.1",
 		"!m.bea.k.10", "!m.bea.k.1.2",
 		"!m.bea.x", "!m.bea.K", "!m.bea.n.1.extra",
 	}
@@ -82,16 +81,6 @@ func TestBeastArgs(t *testing.T) {
 	}
 	if s[17] != 1.0 || s[18] != 0.4 || s[19] != 0.4 {
 		t.Fatalf("style masses misplaced: %#v", s)
-	}
-
-	m := BeastMixArgs(p)
-	wantM := []any{
-		pics, "girl by the window", false, BEAST_AVOID,
-		4.5, 28, 42, false, 1024, 1280,
-		1.0, 1.0, 1.0, 1.0, BEAST_LEAD_CHAR,
-	}
-	if !reflect.DeepEqual(m, wantM) {
-		t.Fatalf("mix args:\n got %#v\nwant %#v", m, wantM)
 	}
 }
 

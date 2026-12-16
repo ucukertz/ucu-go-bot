@@ -183,7 +183,6 @@ func ModCmdChk(msg *events.Message, cmd string) bool {
 const (
 	BEAST_ENDPOINT_UNIFIED = "/_unified_click"
 	BEAST_ENDPOINT_STYLE   = "/_style_click"
-	BEAST_ENDPOINT_MIX     = "/_mix_click"
 
 	BEAST_FINISH_REF    = "ref style"
 	BEAST_FINISH_WEAK   = "weak style"
@@ -192,7 +191,6 @@ const (
 
 	BEAST_AVOID     = "worst quality, low quality, score_1, score_2, score_3, blurry, watermark, text, signature, logo, bad anatomy, bad hands, missing fingers, extra digit, fewer digits, extra limbs, deformed, jpeg artifacts, scan artifacts, monochrome, sepia, desaturated, multiple views, clone, (chibi, child:1.2), bareness, copyright name, artistic error"
 	BEAST_GUARD     = "apg"
-	BEAST_LEAD_CHAR = "Keep only the person"
 	BEAST_WARN_RESO = "Reso too big, result may mangle, try 1k if so."
 	BEAST_MAXPIC    = 3
 )
@@ -202,7 +200,6 @@ type BeastMode int
 const (
 	BeastChar BeastMode = iota
 	BeastStyle
-	BeastMix
 )
 
 type BeastCmd struct {
@@ -240,10 +237,6 @@ func BeastParse(cmd string) (BeastCmd, error) {
 		out.Mode = BeastStyle
 		out.Endpoint = BEAST_ENDPOINT_STYLE
 		idx = 1
-	case "m":
-		out.Mode = BeastMix
-		out.Endpoint = BEAST_ENDPOINT_MIX
-		idx = 1
 	case "k":
 		out.Finish = BEAST_FINISH_WEAK
 		idx = 1
@@ -275,8 +268,6 @@ type BeastParams struct {
 	Vary   bool
 	Width  int
 	Height int
-	Emph   [3]float64
-	Lead   string
 }
 
 func BeastDefaults() BeastParams {
@@ -287,8 +278,6 @@ func BeastDefaults() BeastParams {
 		Vary:   true,
 		Width:  1024,
 		Height: 1024,
-		Emph:   [3]float64{1.0, 1.0, 1.0},
-		Lead:   BEAST_LEAD_CHAR,
 	}
 }
 
@@ -307,14 +296,6 @@ func BeastStyleArgs(p BeastParams) []any {
 		4.5, 28, p.Seed, p.Vary, p.Width, p.Height,
 		1.0, 1.0, false, 4.5, BEAST_GUARD, 1.0, 1.0,
 		1.0, 0.4, 0.4,
-	}
-}
-
-func BeastMixArgs(p BeastParams) []any {
-	return []any{
-		p.Pics, p.Scene, false, BEAST_AVOID,
-		4.5, 28, p.Seed, p.Vary, p.Width, p.Height,
-		1.0, p.Emph[0], p.Emph[1], p.Emph[2], p.Lead,
 	}
 }
 
@@ -356,7 +337,6 @@ func BeastUsage() string {
 		"!m.bea.n[.X] — normal guidance to Haiwan style\n" +
 		"!m.bea.t[.X] — strong guidance to Haiwan style\n" +
 		"!m.bea.st — Style\n" +
-		"!m.bea.m — Mix (first plate person, rest style)\n" +
 		"X is one digit 0-9 → activation step 0.0-0.9"
 }
 
@@ -460,8 +440,6 @@ func BeastRun(msg *events.Message, cmd BeastCmd) {
 		args = BeastUnifiedArgs(params)
 	case BEAST_ENDPOINT_STYLE:
 		args = BeastStyleArgs(params)
-	case BEAST_ENDPOINT_MIX:
-		args = BeastMixArgs(params)
 	default:
 		WaSaadStr(msg, "Haiwan Beast: bad endpoint")
 		return
