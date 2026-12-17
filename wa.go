@@ -29,7 +29,15 @@ var meow *whatsmeow.Client
 var WaSaadFallen = fmt.Errorf("The request has fallen. Megabytes must free.")
 var WaSaadExpired = fmt.Errorf("Quoted media expired 💀\nRetry by direct upload")
 
+func WaTextFormat(text string) string {
+	for strings.Contains(text, "**") {
+		text = strings.ReplaceAll(text, "**", "*")
+	}
+	return text
+}
+
 func WaSendText(chat types.JID, text string) {
+	text = WaTextFormat(text)
 	rmsg := waE2E.Message{
 		Conversation: &text,
 	}
@@ -42,6 +50,7 @@ func WaSendText(chat types.JID, text string) {
 }
 
 func WaReplyText(msg *events.Message, text string) {
+	text = WaTextFormat(text)
 	participant := msg.Info.MessageSource.Sender.String()
 	xmsg := waE2E.Message{
 		ExtendedTextMessage: &waE2E.ExtendedTextMessage{
@@ -122,6 +131,7 @@ func WaImgBuildE2e(isReply bool, upi WaUploadedImage, caption string, msg *event
 	if isReply && msg == nil {
 		return nil, fmt.Errorf("no message to reply to")
 	}
+	caption = WaTextFormat(caption)
 
 	res := upi.upb.upr
 	thumbRes := upi.thumbupr
@@ -209,6 +219,7 @@ func WaVidE2eBuild(isReply bool, upb WaUploadedBytes, msg *events.Message, capti
 	if isReply && msg == nil {
 		return nil, fmt.Errorf("no message to reply to")
 	}
+	caption = WaTextFormat(caption)
 
 	res := upb.upr
 	vmsg := &waE2E.VideoMessage{
@@ -311,7 +322,7 @@ func WaReact(msg *events.Message, emoji string) {
 }
 
 func WaSaad(msg *events.Message, err error) {
-	saad := fmt.Sprint("Saad. Bot errored. -> ", err)
+	saad := "Saad. Bot errored. -> " + ModSanitizeURL(fmt.Sprint(err))
 	WaReplyText(msg, saad)
 }
 
@@ -427,8 +438,6 @@ func WaCmdHandle(msg *events.Message) {
 	} else if ok := HugCmdChk(msg, cmd); ok {
 		return
 	} else if ok := ModCmdChk(msg, cmd); ok {
-		return
-	} else if ok := BeastCmdChk(msg, cmd); ok {
 		return
 	} else if ok := MenuCmdChk(msg, cmd); ok {
 		return

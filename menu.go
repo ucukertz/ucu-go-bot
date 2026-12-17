@@ -19,6 +19,7 @@ func MenuTop() string {
 		"*!img.z* Image gen with ZeroGPU",
 		"*!img.m* Image gen with Modal",
 		"*!img.e* Image editing",
+		"*!m.h3* H3 video (first; .l last; .fl first+last)",
 		"",
 		"*!what* Ask about commands (ex: '!what how to use !m.bea')",
 	}, "\n")
@@ -84,6 +85,12 @@ func MenuImge() string {
 		"*!m.bea.k* / *.n* / *.t* Character, weak / normal / strong guidance to Haiwan style",
 		"*!m.bea.st* Style only",
 		"Append .1-.9 to k/n/t for activation step",
+		"",
+		"*H3 Video*",
+		"*!m.h3* First frame (attach, quote, or !pic1)",
+		"*!m.h3.l* Last frame",
+		"*!m.h3.fl* First + last frames from !pic1 / !pic2",
+		"Append .1-.10 for duration in seconds (default 5)",
 		"",
 		"_Utilities_",
 		"*!reso* Set custom resolution (qie)",
@@ -151,7 +158,13 @@ If the selected resolution is not an SDXL resolution, the bot warns that image q
   - Character k/n/t variants accept one optional activation digit X from 0-9 mapping to step 0.0-0.9 (e.g. !m.bea.n.1 = 0.1; !m.bea.t.9 = 0.9). No finer steps; invalid on base and st and multi-digit values are rejected.
   - Segment order is strict and lowercase.
   - Resolution warning: if the selected resolution area exceeds 1024x1024 (e.g. 1.2K/1.5K codes), the bot first replies "Reso too big, result may mangle, try 1k if so." and still renders. 1024x1024 and SDXL sizes do not warn. Reference images are sent without downscaling.
-  - Reply caption shows elapsed render time, the seed used, and output dimensions.`
+  - Reply caption shows elapsed render time, the seed used, and output dimensions.
+
+# H3 video generation (Modal)
+- !m.h3 <prompt> — first-frame video from an attached/quoted image or stored !pic1. Append .1-.10 for duration in seconds (example !m.h3.8); default 5 seconds, max 10. Uses fasth3 480p first pass and Dasiwa v5 second pass at 1.5x with no LoRA. Prompt is required; empty prompt replies "Prompt where?". There are limits per day, reset at server midnight. A failed render refunds the daily use.
+- !m.h3.l <prompt> — last-frame video; same image input, duration suffix, models, and limit.
+- !m.h3.fl <prompt> — first + last frame video using !pic1 as first and !pic2 as last; same duration suffix and limit.
+- !m.h3 duration/mode suffix order is strict and lowercase: !m.h3[.duration], !m.h3.l[.duration], !m.h3.fl[.duration].`
 
 func WhatAsk(msg *events.Message) {
 	query := WaMsgPrompt(msg)

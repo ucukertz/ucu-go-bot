@@ -301,8 +301,8 @@ func ChatDsConvo(msg *events.Message, modelName string) {
 	var result *goai.TextResult
 	attempt := 0
 	model := deepseek.Chat(modelName,
-		deepseek.WithBaseURL(ENV_BASEURL_REFUSELESS),
-		deepseek.WithAPIKey(ENV_TOKEN_REFUSELESS),
+		deepseek.WithBaseURL(ENV_BASEURL_ABLITERATED),
+		deepseek.WithAPIKey(ENV_TOKEN_ABLITERATED),
 	)
 	searchTool := ChatToolSearch()
 
